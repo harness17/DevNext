@@ -73,7 +73,7 @@ namespace Tests.Common
         public void CreateSummary_FirstPage_ReturnsCorrectRange()
         {
             // 1ページ目、10件/ページ、全30件
-            var pager = new CommonListPagerModel(page: 1, recoedNumber: 10);
+            var pager = new CommonListPagerModel(page: 1, recordNumber: 10);
             var result = Util.CreateSummary(pager, 30, "{0}件中 {1}〜{2}件");
 
             Assert.Equal(1, result.FirstRecord);
@@ -86,7 +86,7 @@ namespace Tests.Common
         public void CreateSummary_LastPage_EndRecordClampsToTotal()
         {
             // 3ページ目、10件/ページ、全25件 → EndRecord は 25 に丸まる
-            var pager = new CommonListPagerModel(page: 3, recoedNumber: 10);
+            var pager = new CommonListPagerModel(page: 3, recordNumber: 10);
             var result = Util.CreateSummary(pager, 25, "{0}件中 {1}〜{2}件");
 
             Assert.Equal(21, result.FirstRecord);
@@ -96,7 +96,7 @@ namespace Tests.Common
         [Fact]
         public void CreateSummary_SummaryStringIsFormatted()
         {
-            var pager = new CommonListPagerModel(page: 1, recoedNumber: 10);
+            var pager = new CommonListPagerModel(page: 1, recordNumber: 10);
             var result = Util.CreateSummary(pager, 30, "{0}件中 {1}〜{2}件");
 
             Assert.Equal("30件中 1〜10件", result.Summary);
@@ -106,7 +106,7 @@ namespace Tests.Common
         public void CreateSummary_ZeroRecords_ReturnsZeroRange()
         {
             // 検索結果0件のとき "0件中 1〜10件" のような不正な表示にならないこと
-            var pager = new CommonListPagerModel(page: 1, recoedNumber: 10);
+            var pager = new CommonListPagerModel(page: 1, recordNumber: 10);
             var result = Util.CreateSummary(pager, 0, "{0}件中 {1}〜{2}件");
 
             Assert.Equal(0, result.FirstRecord);

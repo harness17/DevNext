@@ -41,7 +41,7 @@ namespace Dev.CommonLibrary.Common
                 ? Path.GetInvalidFileNameChars()
                 : Path.GetInvalidPathChars();
             if (path.IndexOfAny(invalidChars) >= 0) return false;
-            if (Regex.IsMatch(path, ConstRegExpr.InValidFileName, RegexOptions.IgnoreCase)) return false;
+            if (Regex.IsMatch(path, ConstRegExpr.InvalidFileName, RegexOptions.IgnoreCase)) return false;
             return true;
         }
 
@@ -50,8 +50,8 @@ namespace Dev.CommonLibrary.Common
         {
             int pageIndex = pager.page - 1;
             // totalRecords が 0 の場合は 0〜0 を返す（1〜10 のような不正な表示を防ぐ）
-            int firstRecord = totalRecords > 0 ? (pageIndex * pager.recoedNumber) + 1 : 0;
-            int endRecord = totalRecords > 0 ? Math.Min(firstRecord - 1 + pager.recoedNumber, totalRecords) : 0;
+            int firstRecord = totalRecords > 0 ? (pageIndex * pager.recordNumber) + 1 : 0;
+            int endRecord = totalRecords > 0 ? Math.Min(firstRecord - 1 + pager.recordNumber, totalRecords) : 0;
             string summary = string.Format(listSummaryFormat, totalRecords, firstRecord, endRecord);
             return new CommonListSummaryModel(pager.page, totalRecords, firstRecord, endRecord, summary);
         }

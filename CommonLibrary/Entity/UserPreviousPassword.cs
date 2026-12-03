@@ -1,25 +1,22 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Dev.CommonLibrary.Entity
+namespace Dev.CommonLibrary.Entity;
+
+/// <summary>ユーザーが過去に設定したパスワードのハッシュ。1 回の変更ごとに 1 行。</summary>
+public class UserPreviousPassword
 {
-    /// <summary>
-    /// 以前使用したパスワード履歴
-    /// </summary>
-    public class UserPreviousPassword
-    {
-        [Key]
-        public int Id { get; set; }
+    [Key]
+    public int Id { get; set; }
 
-        [Required]
-        public string ApplicationUserId { get; set; } = "";
+    [Required]
+    public string ApplicationUserId { get; set; } = string.Empty;
 
-        [Required]
-        public string PasswordHash { get; set; } = "";
+    [ForeignKey(nameof(ApplicationUserId))]
+    public virtual ApplicationUser? ApplicationUser { get; set; }
 
-        public DateTime CreateDate { get; set; }
+    [Required]
+    public string PasswordHash { get; set; } = string.Empty;
 
-        [ForeignKey("ApplicationUserId")]
-        public virtual ApplicationUser? ApplicationUser { get; set; }
-    }
+    public DateTime CreateDate { get; set; }
 }

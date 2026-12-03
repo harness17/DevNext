@@ -66,7 +66,7 @@ namespace WizardSample.Models
         public WizardSampleDataViewModel RowData { get; set; } = new();
         public WizardSampleCondViewModel Cond { get; set; } = new();
         /// <summary>表示件数ドロップダウン用リスト</summary>
-        public IEnumerable<SelectListItem> RecordNumberList { get; } = LocalUtil.SetRecoedNumberList();
+        public IEnumerable<SelectListItem> RecordNumberList { get; } = LocalUtil.SetRecordNumberList();
     }
 
     /// <summary>

@@ -611,18 +611,6 @@ ScheduleEventParticipant.Status に使用。
 | 1 | Accepted | 承諾 |
 | 2 | Declined | 辞退 |
 
-### ErrorType（エラー種別）
-
-エラーページの種別区分。
-
-| 値 | 名前 | 表示名 |
-|---|------|--------|
-| 1 | syserror | システムエラー |
-| 2 | urlerror | 不正なURLエラー |
-| 3 | usererror | 不正な操作 |
-| 4 | sessionerror | セッションタイムアウト |
-| 5 | cannotuseerror | 使用できない機能 |
-
 ---
 
 ## 6. 初期データ

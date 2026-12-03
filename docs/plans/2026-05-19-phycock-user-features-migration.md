@@ -14,7 +14,7 @@
 
 ### LocalUtil のシグネチャ（重要・Phycock と異なる）
 
-`DevNext/Common/localutil.cs` の API:
+`DevNext/Common/LocalUtil.cs` の API（2026-12-03 に localutil.cs から改名）:
 - `GetAlertMessage(string template, string title)` — `string.Format(template, title, title)`
 - `GetCreateAlertMessage` / `GetUpdateAlertMessage` / `GetDeleteAlertMessage(string title)`
 - `GetErrorAlertMessage(string title)` — 「{title}の処理に失敗しました。」を生成する（**任意のエラー全文を渡す用途ではない**）

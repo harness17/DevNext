@@ -8,7 +8,7 @@ namespace WizardSample.Common
         Paging,
         Sorting,
         ChangeRecordNum,
-        Resarch,
+        Research,
     }
 
     /// <summary>多段階フォームサンプルのカテゴリ</summary>

@@ -30,7 +30,7 @@ namespace WizardSample.Service
             model.Cond.Pager.page         = model.Page;
             model.Cond.Pager.sort         = model.Sort ?? "";
             model.Cond.Pager.sortdir      = model.SortDir ?? "";
-            model.Cond.Pager.recoedNumber = model.RecordNum;
+            model.Cond.Pager.recordNumber = model.RecordNum;
 
             var cond = _wizardRepository.GetCondModel(model.Cond);
             model.RowData = _wizardRepository.GetWizardEntityList(cond);

@@ -1,10 +1,40 @@
 # DevNext 共同開発ハンドオフ
 
-最終更新: 2026-05-17
+最終更新: 2026-12-03
 対象リポジトリ: `H:/ClaudeCode/DevNext`
 status: active
 
 このファイルは Codex と Claude Code の相互ハンドオフ log。書式・更新タイミングは `.claude/rules/handoff-protocol.md`、汎用ハーネスは `.claude/rules/cross-agent-harness.md`、プロジェクト固有 profile は `.claude/rules/project-collaboration-profile.md` を参照。
+
+---
+
+## 2026-12-03 追記（CommonLibrary コアの書き直しと命名修正 — Claude Code 作成）
+
+- 対象: branch `claude/vigilant-pascal-diyo9x`
+- 作成者: Claude Code
+- 主題: 初日に移した CommonLibrary コアを、公開 API を保ったまま設計だけを元に書き直した
+- 触ってよい範囲: `CommonLibrary/`、`DevNext/Common/`、`BatchSample/`、各 Sample の `Common/`・一覧画面、`Tests/`、関連 docs
+- 触ってはいけない範囲: Controller / View の認証まわり（AccountController・ManageController 等は未着手。書き直すかはユーザー判断待ち）
+- 完成条件:
+  - `IRepository` / `RepositoryBase` / `EntityBase` / `Logger` / `PagerClass` / `AccessLogAttribute` / `FileAttribute` / `BatchService` などの公開シグネチャを変えずに実装を差し替える
+  - 既存テストがすべて通り、Repository・LocalUtil・FileAttribute・EntityBase のテストを追加する
+- 変更内容:
+  - CommonLibrary の Repository / Entity / Common / Attributes / Batch / Extensions を書き直し（`RepositoryBase` のコンストラクタは protected に変更）
+  - `FileAttribute` は共通の抽象基底 `UploadFileValidationAttribute` を追加し、サイズ・拡張子の判定をサブクラスに分けた
+  - 綴りの修正をリポジトリ全体に適用: `recoedNumber`→`recordNumber`、`InValidFileName`→`InvalidFileName`、`Resarch`→`Research`（JS 含む）、`SetRecoedNumberList`→`SetRecordNumberList`
+  - `DevNext/Common/localutil.cs` を `LocalUtil.cs` に改名。各 Sample の LocalUtil は使っているメソッドだけに整理
+  - 未使用の `DevNext/Common/Email.cs`・`ImportValidator.cs` を削除。`EnumDefine` から未使用の `ErrorType` などを削除し、DB設計書・詳細設計書の該当節も削除
+  - MailSample の `Email` クラスを書き直し、`BatchSample/Program.cs` をトップレベルステートメントに変更
+- セルフ verify: .NET 11 SDK を入手できない環境のため、net10.0 に読み替えた作業コピーで `dotnet build DevNext.slnx`（0 エラー）、`dotnet test Tests/Tests.csproj`（106 件すべて成功：既存 86 + 追加 20）
+- 実動確認: 未実施（ブラウザでの一覧のページング・ソート・件数切替、MailSample の送信は Windows 環境で確認が必要）
+- レビュー観点:
+  - 一覧画面の件数切替（`ChangeRecordNum`）と `Research` への改名で JS とサーバの値が一致しているか
+  - `RepositoryBase` の `isSaveChanges` 既定値（PhysicalDelete(id) のみ true）が変わっていないか
+- 未解決:
+  - net11.0 での build/test は未実施
+  - Office 版ドキュメントは `/export-docs` で再生成が必要（DB設計書・詳細設計書・CommonLibrary利用ガイド）
+- 次アクション:
+  - Windows 環境で `dotnet build` / `dotnet test` と一覧画面の動作確認を行う
 
 ---
 

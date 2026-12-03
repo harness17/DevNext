@@ -3,7 +3,7 @@
     var summary = Model.RowData.Summary;
     var currentPage = summary?.CurrentPage ?? 1;
     var totalRecords = summary?.TotalRecords ?? 0;
-    var recordNumber = Model.Cond.Pager.recoedNumber > 0 ? Model.Cond.Pager.recoedNumber : 10;
+    var recordNumber = Model.Cond.Pager.recordNumber > 0 ? Model.Cond.Pager.recordNumber : 10;
     var totalPage = totalRecords > 0 ? (int)Math.Ceiling((double)totalRecords / recordNumber) : 1;
 }
 

@@ -16,7 +16,7 @@ namespace Site.Models
 
         /// <summary>表示件数ドロップダウン用の選択肢リスト</summary>
         public IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> RecoedNumberList { get; }
-            = LocalUtil.SetRecoedNumberList();
+            = LocalUtil.SetRecordNumberList();
     }
 
     /// <summary>申請一覧の検索条件（View 用）</summary>

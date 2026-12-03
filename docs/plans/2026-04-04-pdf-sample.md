@@ -88,7 +88,7 @@
   ```csharp
   namespace PdfSample.Common;
 
-  public enum PageRead { Resarch, Paging, Sorting, ChangeRecordNum }
+  public enum PageRead { Research, Paging, Sorting, ChangeRecordNum }
 
   public enum InvoiceStatus
   {

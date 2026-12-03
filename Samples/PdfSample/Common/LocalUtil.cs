@@ -7,71 +7,79 @@ using PdfSample.Models;
 
 namespace PdfSample.Common;
 
+/// <summary>PdfSample で使う画面まわりの小さな共通処理。</summary>
 public static class LocalUtil
 {
+    /// <summary>一覧の「表示件数」ドロップダウンの選択肢（10・20・30 件）。</summary>
     public static IEnumerable<SelectListItem> SetRecordNumberList()
-    {
-        return
-        [
-            new SelectListItem { Text = "10件", Value = "10" },
-            new SelectListItem { Text = "20件", Value = "20" },
-            new SelectListItem { Text = "30件", Value = "30" },
-        ];
-    }
+        => new[] { 10, 20, 30 }.Select(n => new SelectListItem($"{n}件", n.ToString())).ToArray();
 
+    /// <summary>ページングの Skip/Take をクエリに足す。1 ページの件数が 0 なら全件のまま。</summary>
     public static void SetTakeSkip<TModel, TCondModel>(ref IQueryable<TModel> query, TCondModel cond)
         where TCondModel : IRepositoryCondModel
     {
-        if (cond.Pager.recoedNumber != 0)
+        var size = cond.Pager.recordNumber;
+        if (size == 0)
         {
-            int takeNumber = cond.Pager.recoedNumber;
-            int skipNumber = (cond.Pager.page - 1) * takeNumber;
-            query = query.Skip(skipNumber).Take(takeNumber);
+            return;
         }
+        query = query.Skip((cond.Pager.page - 1) * size).Take(size);
     }
 
-    public static string GetCreateAlertMessage(string title) => GetAlertMessage("{0}を登録しました。", title);
-    public static string GetUpdateAlertMessage(string title) => GetAlertMessage("{0}を更新しました。", title);
-    public static string GetDeleteAlertMessage(string title) => GetAlertMessage("{0}を削除しました。", title);
-    public static string GetErrorAlertMessage(string title) => GetAlertMessage("{0}の処理に失敗しました。", title);
+    public static string GetCreateAlertMessage(string title) => GetAlertMessage("{1}を登録しました。", title);
+    public static string GetUpdateAlertMessage(string title) => GetAlertMessage("{1}を更新しました。", title);
+    public static string GetDeleteAlertMessage(string title) => GetAlertMessage("{1}を削除しました。", title);
+    public static string GetErrorAlertMessage(string title) => GetAlertMessage("{1}の処理に失敗しました。", title);
 
-    private static string GetAlertMessage(string template, string title) => string.Format(template, title);
+    private static string GetAlertMessage(string template, string title) => string.Format(template, title, title);
 
+    /// <summary>セッションに残したページング状態を、画面ごとの検索モデルに写す。保存がなければ初期状態のまま返す。</summary>
     public static T MapPageModelTo<T>(SearchModelBase? pageModel) where T : ISearchModelBase, new()
     {
-        var model = new T();
-        if (pageModel == null) return model;
-        var mapper = new MapperConfiguration(cfg => cfg.CreateMap<SearchModelBase, T>(), NullLoggerFactory.Instance).CreateMapper();
-        return mapper.Map(pageModel, model);
+        var target = new T();
+        if (pageModel is null)
+        {
+            return target;
+        }
+        return new MapperConfiguration(cfg => cfg.CreateMap<SearchModelBase, T>(), NullLoggerFactory.Instance)
+            .CreateMapper()
+            .Map(pageModel, target);
     }
 
+    /// <summary>
+    /// 一覧の再表示のきっかけ（ページ移動・件数変更・再検索・並べ替え）に合わせて、検索条件のページャーを更新する。
+    /// 初回（ページャーがまだない）は画面の値でページャーを作る。
+    /// </summary>
     public static void SetPager(SearchCondModelBase? cond, ISearchModelBase baseModel)
     {
         cond ??= new SearchCondModelBase();
-        if (cond.Pager == null)
+        if (cond.Pager is null)
         {
             cond.Pager = new CommonListPagerModel(baseModel.Page, baseModel.Sort, baseModel.SortDir, baseModel.RecordNum);
             return;
         }
 
+        var pager = cond.Pager;
         switch (baseModel.PageRead)
         {
-            case PageRead.Paging:
-                cond.Pager.page = baseModel.Page;
-                baseModel.RecordNum = cond.Pager.recoedNumber;
-                break;
             case PageRead.ChangeRecordNum:
-                cond.Pager.page = 1;
-                cond.Pager.recoedNumber = baseModel.RecordNum;
-                break;
-            case PageRead.Research:
-                baseModel.RecordNum = cond.Pager.recoedNumber;
+                // 件数を変えたら 1 ページ目に戻す
+                pager.page = 1;
+                pager.recordNumber = baseModel.RecordNum;
+                return;
+            case PageRead.Paging:
+                pager.page = baseModel.Page;
                 break;
             case PageRead.Sorting:
-                cond.Pager.sort = baseModel.Sort;
-                cond.Pager.sortdir = baseModel.SortDir;
-                baseModel.RecordNum = cond.Pager.recoedNumber;
+                pager.sort = baseModel.Sort;
+                pager.sortdir = baseModel.SortDir;
                 break;
+            case PageRead.Research:
+                break;
+            default:
+                return;
         }
+        // 件数を変えた操作以外は、保存してある件数を画面に戻す
+        baseModel.RecordNum = pager.recordNumber;
     }
 }

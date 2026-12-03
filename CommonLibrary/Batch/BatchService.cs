@@ -1,39 +1,37 @@
 using Dev.CommonLibrary.Common;
-using System.Threading;
 
-namespace Dev.CommonLibrary.Batch
+namespace Dev.CommonLibrary.Batch;
+
+/// <summary>
+/// バッチを実行する入口。名前付き Mutex で同じバッチの二重起動を防ぐ。
+/// タスクスケジューラーなどから前回の処理が終わらないうちに次が起動しても、後から来た方は何もせずに終わる。
+/// </summary>
+public class BatchService
 {
-    /// <summary>
-    /// バッチ実行サービス
-    /// </summary>
-    public class BatchService
-    {
-        private readonly Logger _logger = Logger.GetLogger();
+    private readonly Logger _logger = Logger.GetLogger();
 
-        /// <summary>mutex で多重起動を防止しながらバッチを実行する。既に起動中の場合はスキップしてログを出力する。</summary>
-        public void Run(IBatch batch, string mutexName)
+    /// <param name="batch">実行する処理。</param>
+    /// <param name="mutexName">二重起動の判定に使う名前。バッチごとに変える。</param>
+    public void Run(IBatch batch, string mutexName)
+    {
+        using var mutex = new Mutex(initiallyOwned: true, mutexName, out var acquired);
+        if (!acquired)
         {
-            bool createdNew;
-            using (var mutex = new Mutex(true, mutexName, out createdNew))
-            {
-                if (!createdNew)
-                {
-                    _logger.Info(new LogModel("既に起動しています。処理をスキップします。"));
-                    return;
-                }
-                try
-                {
-                    batch.Exec();
-                }
-                catch (Exception ex)
-                {
-                    batch.ExceptionHandler(ex);
-                }
-                finally
-                {
-                    mutex.ReleaseMutex();
-                }
-            }
+            _logger.Info(new LogModel($"{mutexName} は実行中のため、今回の起動では何もしません。"));
+            return;
+        }
+
+        try
+        {
+            batch.Exec();
+        }
+        catch (Exception ex)
+        {
+            batch.ExceptionHandler(ex);
+        }
+        finally
+        {
+            mutex.ReleaseMutex();
         }
     }
 }

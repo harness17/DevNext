@@ -1,95 +1,86 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Dev.CommonLibrary.Common;
 using Microsoft.AspNetCore.Mvc.Filters;
-using System;
-using System.Runtime.CompilerServices;
-using System.Text;
-using System.Text.Json;
 
-namespace Dev.CommonLibrary.Attributes
+namespace Dev.CommonLibrary.Attributes;
+
+/// <summary>
+/// アクションが呼ばれるたびに、誰がどの画面を開いたかを 1 行の JSON でログに残すフィルター。
+/// 内容を変えたいときは <see cref="CreateLogModel"/> をオーバーライドする。
+/// </summary>
+public class AccessLogAttribute : Attribute, IActionFilter
 {
-    /// <summary>
-    /// アクセスログ出力属性
-    /// </summary>
-    public class AccessLogAttribute : Attribute, IActionFilter
+    private readonly Logger _logger = Logger.GetLogger();
+
+    public void OnActionExecuting(ActionExecutingContext context) => _logger.Info(CreateLogModel(context));
+
+    public void OnActionExecuted(ActionExecutedContext context)
     {
-        private readonly Logger _logger = Logger.GetLogger();
-
-        /// <summary>アクション実行前にアクセスログを出力する。</summary>
-        public void OnActionExecuting(ActionExecutingContext context)
-        {
-            _logger.Info(CreateLogModel(context));
-        }
-
-        /// <summary>アクション実行後の処理（現在は何もしない）。</summary>
-        public void OnActionExecuted(ActionExecutedContext context) { }
-
-        /// <summary>アクセスログ出力用モデルを生成する。サブクラスでオーバーライドしてログ内容をカスタマイズできる。</summary>
-        public virtual ILogModel CreateLogModel(ActionExecutingContext context,
-            [CallerFilePath] string sourceFilePath = "",
-            [CallerMemberName] string method = "")
-        {
-            return new AccessLogModel(context, sourceFilePath, method);
-        }
+        // 実行後には何も残さない
     }
 
-    /// <summary>
-    /// コントローラー名属性
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Class)]
-    public class ControllerAttribute : Attribute
+    public virtual ILogModel CreateLogModel(ActionExecutingContext context,
+        [CallerFilePath] string sourceFilePath = "",
+        [CallerMemberName] string method = "")
+        => new AccessLogModel(context, sourceFilePath, method);
+}
+
+/// <summary>コントローラーに付ける表示名（アクセスログ用）。</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public class ControllerAttribute : Attribute
+{
+    public string Name { get; set; } = "";
+}
+
+/// <summary>アクションに付ける表示名と、アクセスログに残すかどうか。</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public class ActionAttribute : Attribute
+{
+    public string Name { get; set; } = "";
+
+    /// <summary>false にするとアクセスログを出さない（ポーリング用の API など）。</summary>
+    public bool ShowLog { get; set; } = true;
+}
+
+/// <summary>アクセスログ 1 件。リクエストの情報を JSON にまとめて本文にする。</summary>
+public class AccessLogModel : LogModel, ILogModel
+{
+    private readonly ActionExecutingContext _context;
+
+    public AccessLogModel(ActionExecutingContext context, string sourceFilePath = "", string method = "")
+        : base(sourceFilePath, method)
     {
-        public string Name { get; set; } = "";
+        _context = context;
     }
 
-    /// <summary>
-    /// アクション属性
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Method)]
-    public class ActionAttribute : Attribute
+    public override string? Message
     {
-        public string Name { get; set; } = "";
-        public bool ShowLog { get; set; } = true;
-    }
-
-    /// <summary>
-    /// アクセスログ出力用モデル
-    /// </summary>
-    public class AccessLogModel : LogModel, ILogModel
-    {
-        private readonly ActionExecutingContext _context;
-
-        public AccessLogModel(ActionExecutingContext context, string sourceFilePath = "", string method = "")
-            : base(sourceFilePath, method)
+        get
         {
-            _context = context;
-        }
-
-        public override string? Message
-        {
-            get
+            var metadata = _context.ActionDescriptor.EndpointMetadata;
+            var action = metadata.OfType<ActionAttribute>().FirstOrDefault();
+            if (action is { ShowLog: false })
             {
-                var attrAct = _context.ActionDescriptor.EndpointMetadata
-                    .OfType<ActionAttribute>().FirstOrDefault();
-
-                if (attrAct != null && attrAct.ShowLog == false)
-                    return null;
-
-                var attrCon = _context.ActionDescriptor.EndpointMetadata
-                    .OfType<ControllerAttribute>().FirstOrDefault();
-
-                this.Msg = JsonSerializer.Serialize(new
-                {
-                    Name = _context.HttpContext.User?.Identity?.Name,
-                    Controller = _context.RouteData.Values["controller"]?.ToString(),
-                    ControllerName = attrCon?.Name,
-                    Action = _context.RouteData.Values["action"]?.ToString(),
-                    ActionName = attrAct?.Name,
-                    IPAddress = _context.HttpContext.Connection.RemoteIpAddress?.ToString(),
-                    UserAgent = _context.HttpContext.Request.Headers["User-Agent"].ToString(),
-                    Method = _context.HttpContext.Request.Method
-                });
-                return base.Message;
+                return null;
             }
+
+            var controller = metadata.OfType<ControllerAttribute>().FirstOrDefault();
+            var http = _context.HttpContext;
+            var route = _context.RouteData.Values;
+
+            Msg = JsonSerializer.Serialize(new
+            {
+                Name = http.User?.Identity?.Name,
+                Controller = route["controller"]?.ToString(),
+                ControllerName = controller?.Name,
+                Action = route["action"]?.ToString(),
+                ActionName = action?.Name,
+                IPAddress = http.Connection.RemoteIpAddress?.ToString(),
+                UserAgent = http.Request.Headers.UserAgent.ToString(),
+                Method = http.Request.Method,
+            });
+            return base.Message;
         }
     }
 }

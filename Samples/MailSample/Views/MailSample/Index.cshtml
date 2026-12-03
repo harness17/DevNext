@@ -57,7 +57,7 @@
             <div class="card-header bg-info text-white">実装ポイント</div>
             <div class="card-body small">
                 <ul class="mb-0">
-                    <li><code>Site.Common.Email</code> クラスで SMTP 送信（SSL / 認証 / タイムアウト対応）</li>
+                    <li><code>MailSample.Common.Email</code> クラスで SMTP 送信（SSL / 認証 / タイムアウト対応）</li>
                     <li>メール本文は <code>wwwroot/Templates/Mail/Contact.txt</code> から読み込み（{Name} などのプレースホルダを置換）</li>
                     <li>SMTP設定は <code>appsettings.json</code> の <code>Smtp</code> セクション（Host / Port / EnableSsl / UserName / Password）</li>
                     <li>送信者・管理者BCC は <code>Mail:From</code> / <code>Mail:AdminAddress</code> で設定</li>

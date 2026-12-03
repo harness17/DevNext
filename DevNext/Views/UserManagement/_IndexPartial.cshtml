@@ -3,9 +3,9 @@
     var summary = Model.RowData.Summary;
     var currentPage = summary?.CurrentPage ?? 1;
     var totalRecords = summary?.TotalRecords ?? 0;
-    var recoedNumber = Model.Cond.Pager.recoedNumber > 0 ? Model.Cond.Pager.recoedNumber : 10;
+    var recordNumber = Model.Cond.Pager.recordNumber > 0 ? Model.Cond.Pager.recordNumber : 10;
     // ポイント: Math.Ceiling で切り上げて総ページ数を算出する
-    var totalPage = totalRecords > 0 ? (int)Math.Ceiling((double)totalRecords / recoedNumber) : 1;
+    var totalPage = totalRecords > 0 ? (int)Math.Ceiling((double)totalRecords / recordNumber) : 1;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-2">

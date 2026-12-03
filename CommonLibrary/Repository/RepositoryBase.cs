@@ -1,194 +1,191 @@
+using System.Linq.Expressions;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Dev.CommonLibrary.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Linq.Expressions;
 
-namespace Dev.CommonLibrary.Repository
+namespace Dev.CommonLibrary.Repository;
+
+/// <summary>
+/// EF Core の DbSet を包む汎用リポジトリ。
+/// 各メソッドの <c>isSaveChanges</c> を false にすると、呼び出し側でまとめて <see cref="SaveChanges"/> できる。
+/// </summary>
+public abstract class RepositoryBase<TEntity, TCondModel> : IRepository<TEntity, TCondModel>
+    where TEntity : class, IEntity
+    where TCondModel : class, IRepositoryCondModel
 {
-    /// <summary>
-    /// リポジトリ親クラス
-    /// </summary>
-    public abstract class RepositoryBase<TEntity, TCondModel> : IRepository<TEntity, TCondModel>
-        where TEntity : class, IEntity
-        where TCondModel : class, IRepositoryCondModel
+    protected DbContext context;
+    protected DbSet<TEntity> dbSet;
+
+    protected RepositoryBase(DbContext context)
     {
-        protected DbContext context;
-        protected DbSet<TEntity> dbSet;
-
-        public RepositoryBase(DbContext context)
-        {
-            this.context = context;
-            this.dbSet = context.Set<TEntity>();
-        }
-
-        /// <summary>主キーでエンティティを取得する。見つからない場合は null を返す。</summary>
-        public virtual TEntity? SelectById(object id) => dbSet.Find(id);
-
-        /// <summary>フィルター条件に一致するエンティティ一覧を返す。filter 省略時は全件。</summary>
-        public List<TEntity> Select(Expression<Func<TEntity, bool>>? filter = null)
-        {
-            IQueryable<TEntity> query = dbSet;
-            if (filter != null) query = query.Where(filter);
-            return query.ToList();
-        }
-
-        /// <summary>エンティティを登録する。SetForCreate で監査カラムを設定してから InsertSimple を呼ぶ。</summary>
-        public virtual TEntity Insert(TEntity entity, bool isSaveChanges = true)
-        {
-            entity.SetForCreate();
-            return InsertSimple(entity, isSaveChanges);
-        }
-
-        /// <summary>監査カラム設定なしでエンティティを登録する。</summary>
-        public virtual TEntity InsertSimple(TEntity entity, bool isSaveChanges = true)
-        {
-            dbSet.Add(entity);
-            if (isSaveChanges) context.SaveChanges();
-            return entity;
-        }
-
-        /// <summary>複数エンティティを一括登録する。</summary>
-        public virtual void BatchInsert(IEnumerable<TEntity> insertlist)
-        {
-            context.AddRange(insertlist);
-            context.SaveChanges();
-        }
-
-        /// <summary>エンティティを更新する。SetForUpdate で監査カラムを設定してから UpdateSimple を呼ぶ。</summary>
-        public virtual TEntity Update(TEntity entity, bool isSaveChanges = true)
-        {
-            entity.SetForUpdate();
-            return UpdateSimple(entity, isSaveChanges);
-        }
-
-        /// <summary>監査カラム設定なしでエンティティを更新する。</summary>
-        public virtual TEntity UpdateSimple(TEntity entity, bool isSaveChanges = true)
-        {
-            dbSet.Attach(entity);
-            context.Entry(entity).State = EntityState.Modified;
-            if (isSaveChanges) context.SaveChanges();
-            return entity;
-        }
-
-        /// <summary>主キーでエンティティを物理削除する。存在しない場合は null を返す。</summary>
-        public virtual TEntity? PhysicalDelete(object id, bool isSaveChanges = true)
-        {
-            TEntity? entity = dbSet.Find(id);
-            if (entity == null) return null;
-            return PhysicalDelete(entity, isSaveChanges);
-        }
-
-        /// <summary>エンティティを物理削除する。</summary>
-        public virtual TEntity PhysicalDelete(TEntity entity, bool isSaveChanges = true)
-        {
-            if (context.Entry(entity).State == EntityState.Detached)
-                dbSet.Attach(entity);
-            dbSet.Remove(entity);
-            if (isSaveChanges) context.SaveChanges();
-            return entity;
-        }
-
-        /// <summary>主キーでエンティティを論理削除する。</summary>
-        public virtual TEntity LogicalDelete(object id, bool isSaveChanges = true)
-        {
-            TEntity entity = dbSet.Find(id)!;
-            return LogicalDelete(entity, isSaveChanges);
-        }
-
-        /// <summary>エンティティを論理削除する（DelFlag=true + 更新監査カラム設定）。</summary>
-        public virtual TEntity LogicalDelete(TEntity entity, bool isSaveChanges = true)
-        {
-            entity.SetForLogicalDelete();
-            dbSet.Attach(entity);
-            context.Entry(entity).State = EntityState.Modified;
-            if (isSaveChanges) context.SaveChanges();
-            return entity;
-        }
-
-        /// <summary>フィルター条件に一致するエンティティを一括物理削除する。</summary>
-        public virtual void PhysicalDeletes(Expression<Func<TEntity, bool>> filter, bool isSaveChanges = true)
-        {
-            var entities = dbSet.Where(filter).ToList();
-            dbSet.RemoveRange(entities);
-            if (isSaveChanges) context.SaveChanges();
-        }
-
-        /// <summary>エンティティリストを一括論理削除する。</summary>
-        public virtual void LogicalDeletes(List<TEntity> entities, bool isSaveChanges = true)
-        {
-            foreach (var entity in entities) LogicalDelete(entity, false);
-            if (isSaveChanges) context.SaveChanges();
-        }
-
-        /// <summary>検索条件に応じた基底クエリを返す。サブクラスで検索条件を実装する。</summary>
-        public abstract IQueryable<TEntity> GetBaseQuery(TCondModel? cond = null, bool includeDelete = false);
-
-        /// <summary>GetBaseQuery の結果を AutoMapper で TModel 型に射影したクエリを返す。</summary>
-        public virtual IQueryable<TModel> GetQueryAs<TModel>(TCondModel? cond = null, MapperConfiguration? config = null)
-        {
-            config = config ?? new MapperConfiguration(cfg => cfg.CreateMap<TEntity, TModel>(), NullLoggerFactory.Instance);
-            return GetBaseQuery(cond).ProjectTo<TModel>(config);
-        }
-
-        /// <summary>ViewModel の検索条件を AutoMapper でリポジトリ用 CondModel に変換する。</summary>
-        public virtual TCondModel GetCondModel<T>(T viewCondModel, MapperConfiguration? config = null)
-        {
-            config = config ?? new MapperConfiguration(cfg => cfg.CreateMap<T, TCondModel>(), NullLoggerFactory.Instance);
-            return config.CreateMapper().Map<TCondModel>(viewCondModel);
-        }
-
-        /// <summary>保留中の変更をデータベースに保存する。</summary>
-        public void SaveChanges() => context.SaveChanges();
+        this.context = context;
+        dbSet = context.Set<TEntity>();
     }
 
-    /// <summary>
-    /// リポジトリ親クラス（履歴あり）
-    /// </summary>
-    public abstract class RepositoryBase<TEntity, TEntityHistory, TCondModel>
-        : RepositoryBase<TEntity, TCondModel>, IRepositoryHistory<TEntity, TEntityHistory>
-        where TEntity : class, IEntity
-        where TEntityHistory : class, IEntityHistory
-        where TCondModel : class, IRepositoryCondModel
+    // ---- 取得 ----
+
+    public virtual TEntity? SelectById(object id) => dbSet.Find(id);
+
+    public List<TEntity> Select(Expression<Func<TEntity, bool>>? filter = null)
+        => (filter is null ? dbSet : dbSet.Where(filter)).ToList();
+
+    /// <summary>検索条件を反映した一覧クエリ。条件の当て方は派生クラスが決める。</summary>
+    public abstract IQueryable<TEntity> GetBaseQuery(TCondModel? cond = null, bool includeDelete = false);
+
+    public virtual IQueryable<TModel> GetQueryAs<TModel>(TCondModel? cond = null, MapperConfiguration? config = null)
+        => GetBaseQuery(cond).ProjectTo<TModel>(config ?? MapConfig<TEntity, TModel>());
+
+    public virtual TCondModel GetCondModel<T>(T viewCondModel, MapperConfiguration? config = null)
+        => (config ?? MapConfig<T, TCondModel>()).CreateMapper().Map<TCondModel>(viewCondModel);
+
+    // ---- 追加 ----
+
+    public virtual TEntity Insert(TEntity entity, bool isSaveChanges = true)
     {
-        protected DbSet<TEntityHistory> dbSetHistory;
+        entity.SetForCreate();
+        return InsertSimple(entity, isSaveChanges);
+    }
 
-        public RepositoryBase(DbContext context) : base(context)
-        {
-            this.dbSetHistory = context.Set<TEntityHistory>();
-        }
+    public virtual TEntity InsertSimple(TEntity entity, bool isSaveChanges = true)
+    {
+        dbSet.Add(entity);
+        Commit(isSaveChanges);
+        return entity;
+    }
 
-        public override TEntity InsertSimple(TEntity entity, bool isSaveChanges = true)
-        {
-            entity = base.InsertSimple(entity, isSaveChanges);
-            InsertHistory(entity, isSaveChanges);
-            return entity;
-        }
+    /// <summary>まとめて追加し、その場で保存する。監査項目は呼び出し側で埋めておく。</summary>
+    public virtual void BatchInsert(IEnumerable<TEntity> insertlist)
+    {
+        context.AddRange(insertlist);
+        Commit(true);
+    }
 
-        public override TEntity UpdateSimple(TEntity entity, bool isSaveChanges = true)
-        {
-            entity = base.UpdateSimple(entity, isSaveChanges);
-            InsertHistory(entity, isSaveChanges);
-            return entity;
-        }
+    // ---- 更新 ----
 
-        public override TEntity LogicalDelete(TEntity entity, bool isSaveChanges = true)
-        {
-            base.LogicalDelete(entity, isSaveChanges);
-            InsertHistory(entity, isSaveChanges);
-            return entity;
-        }
+    public virtual TEntity Update(TEntity entity, bool isSaveChanges = true)
+    {
+        entity.SetForUpdate();
+        return UpdateSimple(entity, isSaveChanges);
+    }
 
-        /// <summary>エンティティの現在の状態を履歴テーブルに挿入する。</summary>
-        public TEntityHistory InsertHistory(TEntity entity, bool isSaveChanges = true)
+    public virtual TEntity UpdateSimple(TEntity entity, bool isSaveChanges = true)
+    {
+        MarkModified(entity);
+        Commit(isSaveChanges);
+        return entity;
+    }
+
+    // ---- 削除 ----
+
+    public virtual TEntity? PhysicalDelete(object id, bool isSaveChanges = true)
+        => dbSet.Find(id) is { } found ? PhysicalDelete(found, isSaveChanges) : null;
+
+    public virtual TEntity PhysicalDelete(TEntity entity, bool isSaveChanges = true)
+    {
+        AttachIfDetached(entity);
+        dbSet.Remove(entity);
+        Commit(isSaveChanges);
+        return entity;
+    }
+
+    /// <summary>条件に合う行をすべて消す。</summary>
+    public virtual void PhysicalDeletes(Expression<Func<TEntity, bool>> filter, bool isSaveChanges = true)
+    {
+        dbSet.RemoveRange(dbSet.Where(filter).ToList());
+        Commit(isSaveChanges);
+    }
+
+    /// <summary>主キー指定で削除フラグを立てる。</summary>
+    public virtual TEntity LogicalDelete(object id, bool isSaveChanges = true)
+        => LogicalDelete(dbSet.Find(id)!, isSaveChanges);
+
+    public virtual TEntity LogicalDelete(TEntity entity, bool isSaveChanges = true)
+    {
+        entity.SetForLogicalDelete();
+        MarkModified(entity);
+        Commit(isSaveChanges);
+        return entity;
+    }
+
+    /// <summary>渡したものすべてに削除フラグを立てる。保存は最後に 1 回だけ行う。</summary>
+    public virtual void LogicalDeletes(List<TEntity> entities, bool isSaveChanges = true)
+    {
+        entities.ForEach(e => LogicalDelete(e, isSaveChanges: false));
+        Commit(isSaveChanges);
+    }
+
+    /// <summary>ここまでの変更を DB に反映する。</summary>
+    public void SaveChanges() => context.SaveChanges();
+
+    // ---- 内部処理 ----
+
+    /// <summary>保存指定があるときだけ SaveChanges する。</summary>
+    protected void Commit(bool isSaveChanges)
+    {
+        if (isSaveChanges)
         {
-            TEntityHistory? entityHistory = null;
-            var mapper = new MapperConfiguration(cfg => cfg.CreateMap<TEntity, TEntityHistory>(), NullLoggerFactory.Instance).CreateMapper();
-            entityHistory = mapper.Map(entity, entityHistory);
-            dbSetHistory.Add(entityHistory!);
-            if (isSaveChanges) context.SaveChanges();
-            return entityHistory!;
+            context.SaveChanges();
         }
+    }
+
+    private void AttachIfDetached(TEntity entity)
+    {
+        if (context.Entry(entity).State == EntityState.Detached)
+        {
+            dbSet.Attach(entity);
+        }
+    }
+
+    private void MarkModified(TEntity entity)
+    {
+        dbSet.Attach(entity);
+        context.Entry(entity).State = EntityState.Modified;
+    }
+
+    /// <summary>型 A から型 B への単純な対応だけを持つ AutoMapper 設定を作る。</summary>
+    protected static MapperConfiguration MapConfig<TSource, TDestination>()
+        => new(cfg => cfg.CreateMap<TSource, TDestination>(), NullLoggerFactory.Instance);
+}
+
+/// <summary>
+/// 追加・更新・論理削除のたびに履歴テーブルへ 1 行残す汎用リポジトリ。
+/// 履歴エンティティは本体と同じ名前のプロパティを持つ前提で、AutoMapper でコピーする。
+/// </summary>
+public abstract class RepositoryBase<TEntity, TEntityHistory, TCondModel>
+    : RepositoryBase<TEntity, TCondModel>, IRepositoryHistory<TEntity, TEntityHistory>
+    where TEntity : class, IEntity
+    where TEntityHistory : class, IEntityHistory
+    where TCondModel : class, IRepositoryCondModel
+{
+    protected DbSet<TEntityHistory> dbSetHistory;
+
+    protected RepositoryBase(DbContext context) : base(context)
+    {
+        dbSetHistory = context.Set<TEntityHistory>();
+    }
+
+    public override TEntity InsertSimple(TEntity entity, bool isSaveChanges = true)
+        => WithHistory(base.InsertSimple(entity, isSaveChanges), isSaveChanges);
+
+    public override TEntity UpdateSimple(TEntity entity, bool isSaveChanges = true)
+        => WithHistory(base.UpdateSimple(entity, isSaveChanges), isSaveChanges);
+
+    public override TEntity LogicalDelete(TEntity entity, bool isSaveChanges = true)
+        => WithHistory(base.LogicalDelete(entity, isSaveChanges), isSaveChanges);
+
+    public TEntityHistory InsertHistory(TEntity entity, bool isSaveChanges = true)
+    {
+        var history = MapConfig<TEntity, TEntityHistory>().CreateMapper().Map<TEntityHistory>(entity);
+        dbSetHistory.Add(history);
+        Commit(isSaveChanges);
+        return history;
+    }
+
+    private TEntity WithHistory(TEntity entity, bool isSaveChanges)
+    {
+        InsertHistory(entity, isSaveChanges);
+        return entity;
     }
 }

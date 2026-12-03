@@ -1,125 +1,132 @@
 using System.Net;
 using System.Net.Mail;
+using System.Text;
 
-namespace MailSample.Common
+namespace MailSample.Common;
+
+/// <summary>
+/// SMTP でメールを 1 通送る。接続先は appsettings.json の Smtp セクションで指定する。
+/// <code>
+/// "Smtp": { "Host": "localhost", "Port": 25, "EnableSsl": false, "UserName": "", "Password": "", "Timeout": 30000 }
+/// </code>
+/// </summary>
+public class Email
 {
-    /// <summary>
-    /// メール送信クラス。
-    /// SMTP設定は appsettings.json の Smtp セクションから読み込む。
-    /// </summary>
-    public class Email
+    public enum SendMailResult
     {
-        public string? From { get; set; }
-        public string? FromName { get; set; }
-        public string? ReplyTo { get; set; }
-        public List<string> ToList { get; set; } = new List<string>();
-        public List<string> CcList { get; set; } = new List<string>();
-        public List<string> BccList { get; set; } = new List<string>();
-        public string? Subject { get; set; }
-        public string? Body { get; set; }
-        public List<string> attachList { get; set; } = new List<string>();
-        public string? ErrorMessage { get; set; }
-        public string? SendmailScene { get; set; }
-        public int? GroupMailId { get; set; }
-        public int? GroupMailTargetId { get; set; }
-        public string? f_done_note { get; set; }
+        Success,
+        Failure,
+    }
 
-        private readonly IConfiguration _config;
+    private readonly IConfiguration _config;
 
-        public enum SendMailResult { Success, Failure }
+    public Email(IConfiguration config)
+    {
+        _config = config;
+    }
 
-        public Email(IConfiguration config)
+    public string? From { get; set; }
+    public string? FromName { get; set; }
+    public string? ReplyTo { get; set; }
+    public List<string> ToList { get; set; } = [];
+    public List<string> CcList { get; set; } = [];
+    public List<string> BccList { get; set; } = [];
+    public string? Subject { get; set; }
+    public string? Body { get; set; }
+
+    /// <summary>添付するファイルのパス。読めないファイルは飛ばして送る。</summary>
+    public List<string> Attachments { get; set; } = [];
+
+    /// <summary>送信に失敗したときの理由。</summary>
+    public string? ErrorMessage { get; private set; }
+
+    /// <summary>送信する。例外は外に出さず、失敗なら <see cref="ErrorMessage"/> に理由を入れて Failure を返す。</summary>
+    public SendMailResult SendMail()
+    {
+        try
         {
-            _config = config;
+            using var client = CreateClient();
+            using var message = BuildMessage();
+            client.Send(message);
+            return SendMailResult.Success;
         }
-
-        public SendMailResult SendMail()
+        catch (Exception ex)
         {
-            try
-            {
-                // --- SMTP 接続設定 ---
-                // appsettings.json の Smtp セクションから各設定を取得する
-                // 設定が存在しない場合のデフォルト値:
-                //   Host: localhost、Port: 25、EnableSsl: false、Timeout: 30秒
-                var smtpHost = _config["Smtp:Host"] ?? "localhost";
-                var smtpPort = int.Parse(_config["Smtp:Port"] ?? "25");
-                var enableSsl = bool.Parse(_config["Smtp:EnableSsl"] ?? "false");
-                var userName = _config["Smtp:UserName"];
-                var password = _config["Smtp:Password"];
-                var timeout = int.Parse(_config["Smtp:Timeout"] ?? "30000");
-
-                using var mailer = new SmtpClient(smtpHost, smtpPort);
-
-                // ポイント: SSL/TLS の有効化
-                // Port 465 (SMTPS) または 587 (STARTTLS) を使う場合は true にする
-                // Port 25 (平文) では false のまま使用する
-                mailer.EnableSsl = enableSsl;
-
-                // ポイント: SMTP 認証（ユーザー名・パスワードが設定されている場合のみ有効）
-                // Gmail / SendGrid / Mailgun 等の外部SMTPサービスでは認証が必須
-                // 社内 SMTP サーバーや MailHog（開発用）では認証不要の場合が多い
-                if (!string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(password))
-                    mailer.Credentials = new NetworkCredential(userName, password);
-
-                // ポイント: 送信タイムアウト（ミリ秒）
-                // デフォルト 100000ms（100秒）は長すぎるためアプリの要件に合わせて設定する
-                mailer.Timeout = timeout;
-
-                using var message = CreateMessage();
-                mailer.Send(message);
-                return SendMailResult.Success;
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = ex.Message;
-                f_done_note = ErrorMessage;
-                return SendMailResult.Failure;
-            }
-        }
-
-        private MailMessage CreateMessage()
-        {
-            var message = new MailMessage();
-            var enc = System.Text.Encoding.UTF8;
-            message.BodyEncoding = enc;
-
-            if (!string.IsNullOrEmpty(From))
-                message.From = new MailAddress(From, FromName);
-
-            foreach (var to in ToList)
-                message.To.Add(new MailAddress(to));
-
-            if (!string.IsNullOrEmpty(ReplyTo))
-                message.ReplyToList.Add(new MailAddress(ReplyTo));
-
-            foreach (var cc in CcList)
-                message.CC.Add(new MailAddress(cc));
-
-            foreach (var bcc in BccList)
-                message.Bcc.Add(new MailAddress(bcc));
-
-            // ポイント: 件名を Base64 エンコード（B エンコード）して日本語を扱えるようにする
-            message.Subject = EncodeMailHeader(Subject ?? "", enc);
-            message.Body = Body;
-
-            foreach (var attach in attachList)
-            {
-                try
-                {
-                    var a = new Attachment(attach);
-                    a.Name = Path.GetFileName(attach);
-                    message.Attachments.Add(a);
-                }
-                catch { }
-            }
-
-            return message;
-        }
-
-        private string EncodeMailHeader(string str, System.Text.Encoding enc)
-        {
-            string ret = Convert.ToBase64String(enc.GetBytes(str));
-            return $"=?{enc.BodyName}?B?{ret}?=";
+            ErrorMessage = ex.Message;
+            return SendMailResult.Failure;
         }
     }
+
+    private SmtpClient CreateClient()
+    {
+        var smtp = _config.GetSection("Smtp");
+        var client = new SmtpClient(smtp["Host"] ?? "localhost", int.Parse(smtp["Port"] ?? "25"))
+        {
+            // 465（SMTPS）や 587（STARTTLS）を使うときは true。開発用の smtp4dev などは false のまま
+            EnableSsl = bool.Parse(smtp["EnableSsl"] ?? "false"),
+            // 既定の 100 秒は画面の応答待ちとしては長いので、設定がなければ 30 秒にする
+            Timeout = int.Parse(smtp["Timeout"] ?? "30000"),
+        };
+
+        var user = smtp["UserName"];
+        var password = smtp["Password"];
+        if (!string.IsNullOrEmpty(user) && !string.IsNullOrEmpty(password))
+        {
+            client.Credentials = new NetworkCredential(user, password);
+        }
+        return client;
+    }
+
+    private MailMessage BuildMessage()
+    {
+        var utf8 = Encoding.UTF8;
+        var message = new MailMessage
+        {
+            BodyEncoding = utf8,
+            // 日本語の件名が文字化けしないよう、ヘッダーは UTF-8 の B エンコードにする
+            Subject = ToEncodedWord(Subject ?? string.Empty, utf8),
+            Body = Body,
+        };
+
+        if (!string.IsNullOrEmpty(From))
+        {
+            message.From = new MailAddress(From, FromName);
+        }
+        if (!string.IsNullOrEmpty(ReplyTo))
+        {
+            message.ReplyToList.Add(new MailAddress(ReplyTo));
+        }
+        ToList.ForEach(a => message.To.Add(new MailAddress(a)));
+        CcList.ForEach(a => message.CC.Add(new MailAddress(a)));
+        BccList.ForEach(a => message.Bcc.Add(new MailAddress(a)));
+
+        foreach (var path in Attachments)
+        {
+            if (TryCreateAttachment(path) is { } attachment)
+            {
+                message.Attachments.Add(attachment);
+            }
+        }
+        return message;
+    }
+
+    private static Attachment? TryCreateAttachment(string path)
+    {
+        try
+        {
+            return new Attachment(path) { Name = Path.GetFileName(path) };
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>RFC 2047 の encoded-word（=?charset?B?...?=）にする。</summary>
+    private static string ToEncodedWord(string text, Encoding encoding)
+        => $"=?{encoding.BodyName}?B?{Convert.ToBase64String(encoding.GetBytes(text))}?=";
 }

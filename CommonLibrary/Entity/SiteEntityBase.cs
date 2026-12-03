@@ -1,10 +1,7 @@
-namespace Dev.CommonLibrary.Entity
+namespace Dev.CommonLibrary.Entity;
+
+/// <summary>数値の連番 Id を主キーに持つエンティティの土台。</summary>
+public abstract class SiteEntityBase : EntityBase
 {
-    /// <summary>
-    /// サイトエンティティベース
-    /// </summary>
-    public abstract class SiteEntityBase : EntityBase, IEntity
-    {
-        public long Id { get; set; }
-    }
+    public long Id { get; set; }
 }

@@ -1,30 +1,26 @@
 using AutoMapper;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Dev.CommonLibrary.Extensions
+namespace Dev.CommonLibrary.Extensions;
+
+/// <summary>任意のオブジェクト向けの拡張メソッド。</summary>
+public static class ObjectExtensions
 {
-    /// <summary>object に対する汎用拡張メソッド群。</summary>
-    public static class ObjectExtensions
+    /// <summary>同じ型の新しいインスタンスへプロパティを写したコピーを返す（AutoMapper の同型マップ）。</summary>
+    public static T? Clone<T>(this T source) where T : class
+        => new MapperConfiguration(cfg => cfg.CreateMap<T, T>(), NullLoggerFactory.Instance)
+            .CreateMapper()
+            .Map<T, T>(source);
+
+    /// <summary>文字列にする。null なら null。書式を渡すと日付や数値をその書式で整える。</summary>
+    public static string? ToStringOrDefault(this object? value, string? format = null) => value switch
     {
-        /// <summary>AutoMapper を使ってオブジェクトのシャローコピーを返す。</summary>
-        public static T? Clone<T>(this T source) where T : class
-        {
-            var config = new MapperConfiguration(cfg => cfg.CreateMap<T, T>(), NullLoggerFactory.Instance);
-            return config.CreateMapper().Map<T, T>(source);
-        }
+        null => null,
+        IFormattable formattable when format is not null => formattable.ToString(format, null),
+        _ => value.ToString(),
+    };
 
-        /// <summary>値を文字列に変換する。null の場合は null を返す。format 指定時は IFormattable として書式化する。</summary>
-        public static string? ToStringOrDefault(this object? value, string? format = null)
-        {
-            if (value == null) return null;
-            if (format != null && value is IFormattable f) return f.ToString(format, null);
-            return value.ToString();
-        }
-
-        /// <summary>値を文字列に変換する。null の場合は空文字を返す。</summary>
-        public static string ToStringOrEmpty(this object? value, string? format = null)
-        {
-            return ToStringOrDefault(value, format) ?? string.Empty;
-        }
-    }
+    /// <summary>文字列にする。null なら空文字。</summary>
+    public static string ToStringOrEmpty(this object? value, string? format = null)
+        => value.ToStringOrDefault(format) ?? string.Empty;
 }

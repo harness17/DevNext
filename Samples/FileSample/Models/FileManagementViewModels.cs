@@ -13,7 +13,7 @@ namespace FileSample.Models
     {
         public FileManagementDataViewModel RowData { get; set; } = new();
         public FileManagementCondViewModel Cond { get; set; } = new();
-        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecoedNumberList();
+        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecordNumberList();
     }
 
     /// <summary>

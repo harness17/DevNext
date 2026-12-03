@@ -13,7 +13,7 @@ namespace Site.Models
         public UserManagementDataViewModel RowData { get; set; } = new();
         public UserManagementCondViewModel Cond { get; set; } = new();
         // ポイント: 表示件数ドロップダウン用リストを共通ユーティリティで生成
-        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecoedNumberList();
+        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecordNumberList();
     }
 
     /// <summary>ユーザー管理一覧の検索条件 ViewModel。</summary>

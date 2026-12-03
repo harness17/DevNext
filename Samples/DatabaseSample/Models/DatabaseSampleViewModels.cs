@@ -16,7 +16,7 @@ namespace DatabaseSample.Models
         public DatabaseSampleDataViewModel RowData { get; set; } = new();
         public DatabaseSampleCondViewModel Cond { get; set; } = new();
         // ポイント: 表示件数ドロップダウン用のリストを共通ユーティリティで生成（10/25/50/100 件等）
-        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecoedNumberList();
+        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecordNumberList();
     }
 
     // ポイント: SearchCondModelBase を継承して検索条件 + Pager 情報を一つのオブジェクトにまとめる

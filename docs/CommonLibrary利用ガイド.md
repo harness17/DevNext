@@ -454,7 +454,7 @@ public class SampleEntityCondModel : IRepositoryCondModel
 | `page` | `int` | 現在ページ番号（1始まり） |
 | `sort` | `string?` | ソートするカラム名 |
 | `sortdir` | `string?` | 昇順(`asc`) / 降順(`desc`) |
-| `recoedNumber` | `int` | 1ページあたりの表示件数 |
+| `recordNumber` | `int` | 1ページあたりの表示件数 |
 
 ### CommonListSummaryModel（表示サマリー）
 

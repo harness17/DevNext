@@ -15,7 +15,7 @@ namespace MailSample.Models
         public MailLogCondSearchViewModel Cond { get; set; } = new();
 
         /// <summary>表示件数ドロップダウン用リスト</summary>
-        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecoedNumberList();
+        public IEnumerable<SelectListItem> RecoedNumberList { get; } = LocalUtil.SetRecordNumberList();
     }
 
     /// <summary>

@@ -1,12 +1,8 @@
-namespace Dev.CommonLibrary.Extensions
+namespace Dev.CommonLibrary.Extensions;
+
+/// <summary>シーケンス向けの小さな拡張メソッド。</summary>
+public static class IEnumerableExtension
 {
-    /// <summary>IEnumerable に対する汎用拡張メソッド群。</summary>
-    public static class IEnumerableExtension
-    {
-        /// <summary>シーケンスが null または空の場合に true を返す。</summary>
-        public static bool IsNullOrEmpty<T>(this IEnumerable<T>? source)
-        {
-            return source == null || !source.Any();
-        }
-    }
+    /// <summary>null か、要素が 1 つもないとき true。</summary>
+    public static bool IsNullOrEmpty<T>(this IEnumerable<T>? source) => source is null || !source.Any();
 }

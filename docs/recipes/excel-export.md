@@ -20,7 +20,7 @@ public async Task<byte[]> ExportExcelAsync(CondViewModel? condVm)
 {
     // 全件取得（ページングなし）
     var cond = _repository.GetCondModel(condVm ?? new CondViewModel());
-    cond.Pager.recoedNumber = 0; // 0 = 全件
+    cond.Pager.recordNumber = 0; // 0 = 全件
     var rows = _repository.GetAll(cond);
 
     using var workbook = new XLWorkbook();
@@ -67,6 +67,6 @@ public async Task<IActionResult> ExportExcel()
 
 ## ポイント
 
-- `cond.Pager.recoedNumber = 0` で全件取得（ページング無効化）
+- `cond.Pager.recordNumber = 0` で全件取得（ページング無効化）
 - `TempData.Peek` で検索条件を消費せずに読み取る
 - `ws.Columns().AdjustToContents()` で列幅を自動調整

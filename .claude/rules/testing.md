@@ -29,6 +29,7 @@ cd Tests && dotnet test
 Tests/
   Common/           ← Dev.CommonLibrary.Common のテスト
   Extensions/       ← Dev.CommonLibrary.Extensions のテスト
+  Repository/       ← Dev.CommonLibrary.Repository のテスト
   Schedule/         ← Site.Service 系のテスト（例: ScheduleRecurrenceHelper）
   UserManagement/   ← Site.Service.UserManagementService のテスト
   Validation/       ← Site.Common 検証メッセージ・バリデーションのテスト

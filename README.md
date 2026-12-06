@@ -54,7 +54,8 @@ docs/
 | Excel処理（DatabaseSample） | ClosedXML | 0.104.x |
 | CSV処理（DatabaseSample） | CsvHelper | 33.x |
 | PDF生成（DatabaseSample / PdfSample） | Microsoft.Playwright | 1.59.x |
-| テスト | xUnit / Moq | 2.9.x / 4.20.x |
+| テスト | xUnit / Moq | 2.9.x / 4.21.x |
+| テスト用 DB | EF Core SQLite（インメモリ）/ EF Core InMemory | 11.0.0 |
 | カレンダー UI | FullCalendar | 6.1.x |
 | REST API ドキュメント（ApiSample） | Swashbuckle（Swagger UI） | 8.1.x |
 | JWT 認証（ApiSample） | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.0 |

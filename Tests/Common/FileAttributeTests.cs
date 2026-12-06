@@ -39,5 +39,28 @@ namespace Tests.Common
             Assert.False(attr.IsValid(File("doc.pdf", 1)));
             Assert.False(attr.IsValid(new[] { File("a.png", 1), File("b.exe", 1) }));
         }
+
+        [Fact]
+        public void FileSize_既定の上限は2MB()
+        {
+            var attr = new FileSizeAttribute();
+
+            Assert.True(attr.IsValid(File("a.txt", 2 * 1024 * 1024)));
+            Assert.False(attr.IsValid(File("a.txt", 2 * 1024 * 1024 + 1)));
+        }
+
+        [Theory]
+        [InlineData("noextension")]
+        [InlineData("archive.png.exe")] // 二重拡張子は最後の拡張子で判定する
+        public void FileTypes_拡張子なしや偽装した二重拡張子は落とす(string fileName)
+        {
+            Assert.False(new FileTypesAttribute("jpg, png").IsValid(File(fileName, 1)));
+        }
+
+        [Fact]
+        public void FileTypes_IFormFile以外の値は検証しない()
+        {
+            Assert.True(new FileTypesAttribute("png").IsValid("a.exe"));
+        }
     }
 }

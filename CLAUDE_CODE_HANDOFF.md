@@ -1,10 +1,31 @@
 # DevNext 共同開発ハンドオフ
 
-最終更新: 2026-12-03
+最終更新: 2026-12-06
 対象リポジトリ: `H:/ClaudeCode/DevNext`
 status: active
 
 このファイルは Codex と Claude Code の相互ハンドオフ log。書式・更新タイミングは `.claude/rules/handoff-protocol.md`、汎用ハーネスは `.claude/rules/cross-agent-harness.md`、プロジェクト固有 profile は `.claude/rules/project-collaboration-profile.md` を参照。
+
+---
+
+## 2026-12-06 13:50 追記（コアのテスト拡充・状態絞り込みの修正 — Claude Code 作成）
+
+- 対象: `develop`（PR #4 の CommonLibrary 書き直しの上に rebase 済み）
+- 作成者: Claude Code
+- 主題: 承認ワークフロー・スケジュール・通知・承認申請リポジトリのテストを追加し、テスト中に見つけた申請一覧の状態絞り込みの不具合を修正
+- 触ってよい範囲: `Tests/`、`docs/テスト設計書.*`、`docs/テストケース一覧.xlsx`、`.claude/rules/testing.md`
+- 触ってはいけない範囲: 本番コード（下記の不具合修正 1 か所のみ変更）
+- 変更内容:
+  - 不具合修正: `ApprovalWorkflowService.BuildCondModel` が状態ドロップダウンの値（Enum 名 `"Pending"`）を `int.TryParse` で解釈して絞り込みを無視していたのを、名前（大文字小文字無視）と定義済みの数値を個別に判定する `ParseStatus` に変更。`Enum.TryParse` はカンマ区切りの名前を OR 結合して `"Draft,Pending"` が承認済みに化けるため使わない（Evaluator レビューで検出）。回帰テストを追加
+  - `Tests/Infrastructure/SqliteTestDb.cs` を追加。サービス・リポジトリのテストは SQLite インメモリで実クエリを検証する（通知の既読化で使う `ExecuteUpdateAsync` が EF InMemory 非対応、DevNext の Repository は具象クラスでモック不可のため）。PR #4 の `RepositoryBaseTests` は EF InMemory のまま共存させている
+  - PR #4 との統合: `ImportValidator` 削除に伴い `ImportValidatorTests` を破棄。LocalUtil・EntityBase・FileAttribute は PR #4 側の `Tests/Common/` のテストを土台に、そちらにないケース（MapPageModelTo・MultiLangStr・Research 分岐・二重拡張子など）だけを追記し、重複ファイルは削除
+  - `EntityBase.HttpContextAccessor`（static）はテストから設定しない。並列実行の他テストに影響するため
+- セルフ verify: `dotnet build DevNext.slnx` 0 エラー（警告は既存の ASPDEPR003 のみ）/ `dotnet test` 合格 235・失敗 0（net11.0）。テストメソッドは origin/develop の 95 → 198
+- 実動確認: agent-browser で admin1 ログイン → 申請一覧で状態「申請中」1 件・「下書き」2 件・「承認済み」0 件・「全て」3 件、タイトル列の昇順・降順の切替、表示件数 20 件への切替（並び順を維持・コンソールエラーなし）、未入力の申請で必須エラー、改ざん値 `Draft,Pending` の送信で絞り込みなし（全件）を確認。未ログインで一覧を開くとログイン画面へ遷移。PR #4 の未確認項目のうち申請一覧の件数切替・並べ替えはこれで確認済み（ページングは 3 件しかなく未確認）。ローカル DB に確認用申請「状態フィルタ確認」を 1 件作成
+- 未解決:
+  - Samples はテストゼロのまま。各 Sample は独立 Web アプリのため参照方式を決めてから着手する
+- 次アクション:
+  - Samples のテスト参照方式（Sample ごとのテストプロジェクト等）を決める
 
 ---
 

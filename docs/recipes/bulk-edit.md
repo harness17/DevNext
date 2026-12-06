@@ -43,18 +43,28 @@ public void SaveBulkEdit(BulkEditViewModel model)
     // 親エンティティを更新
     _parentRepository.Update(model.Parent);
 
-    // 削除対象の子を論理削除
+    // 送信された子 Id は改ざんされうるため、この親の有効な子だけを操作対象にする
+    var existing = _childRepository.GetChildrenByParentId(model.Parent.Id).ToDictionary(c => c.Id);
+
+    // 削除対象の子を論理削除（この親の子でない Id は無視）
     foreach (var id in model.DeleteChildIds)
-        _childRepository.Delete(id);
+        if (existing.TryGetValue(id, out var target))
+            _childRepository.LogicalDelete(target);
 
     // 子の追加・更新
     foreach (var child in model.Children)
     {
-        child.ParentId = model.Parent.Id;
         if (child.Id == 0)
+        {
+            child.ParentId = model.Parent.Id;
             _childRepository.Insert(child);
-        else
-            _childRepository.Update(child);
+        }
+        else if (existing.TryGetValue(child.Id, out var entity))
+        {
+            // 既存の子は DB から取得したエンティティに値を写して更新する（他の親の子・存在しない Id は無視）
+            entity.StringData = child.StringData;
+            _childRepository.Update(entity);
+        }
     }
 }
 ```
@@ -96,4 +106,5 @@ $(document).on('click', '.deleteChild', function () {
 
 - 既存子の削除は `DeleteChildIds` に ID を収集し、後から一括論理削除
 - 新規追加行は `Id = 0` で識別
+- **送信された子 Id をそのまま `SelectById` / `Update` に渡さない**。hidden の Id を書き換えると別の親の子を更新・削除でき、存在しない Id では null 参照で落ちる。必ず「この親の有効な子」の一覧と突き合わせてから操作する（`DatabaseSampleService.BulkUpdate` と回帰テスト `BulkUpdate_ChildIdOfAnotherParent_DoesNotModifyIt` を参照）
 - パーシャルビューで行テンプレートを切り出すと管理しやすい

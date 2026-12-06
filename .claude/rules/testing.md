@@ -36,8 +36,13 @@ Tests/
   Schedule/         ← Site.Service 系のテスト（例: ScheduleRecurrenceHelper、ScheduleService）
   UserManagement/   ← Site.Service.UserManagementService のテスト
   Validation/       ← Site.Common 検証メッセージ・バリデーションのテスト
-  Samples/          ← 各 Sample 固有ロジックのテスト（必要に応じて作成）
+  Samples/<名前>/   ← 各 Sample のサービス層のテスト（例: Samples/Database/。SQLite は SqliteTestContext<T>）
 ```
+
+Sample のテストは `Tests.csproj` から各 Sample を `ProjectReference` して同じテストプロジェクトで動かす（CI の Test ステップが `Tests/Tests.csproj` だけを実行するため）。
+
+- テストの名前空間は `Tests.Samples.Database` のように Sample のルート名前空間（`DatabaseSample`）と同じ区切りを避ける。同名にするとブロック内で Sample の型を参照できなくなる
+- Sample を削除するときは、`Tests.csproj` の該当 `ProjectReference` と `Tests/Samples/<名前>/` も一緒に削除する（残すとテストプロジェクトがビルドできない）
 
 ### テストケース設計の最低ライン
 

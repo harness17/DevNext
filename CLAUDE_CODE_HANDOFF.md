@@ -8,6 +8,30 @@ status: active
 
 ---
 
+## 2026-12-06 16:30 追記（Samples のテスト追加・DatabaseSample の不具合修正 — Claude Code 作成）
+
+- 対象: `feature/samples-tests`（develop から分岐。PR #6 のマージ待ちのため develop には未反映）
+- 作成者: Claude Code
+- 主題: 8 つの Sample のサービス層にテストを追加し、テスト中に見つけた DatabaseSample の不具合 2 件を修正
+- 触ってよい範囲: `Tests/`、`Samples/DatabaseSample/Service/DatabaseSampleService.cs`、`docs/テスト設計書.*`、`docs/テストケース一覧.xlsx`、`docs/customization.md`、`docs/recipes/bulk-edit.md`、`.claude/rules/testing.md`
+- 触ってはいけない範囲: ほかの Sample の本番コード（ExcelSample の CSV 不具合は未修正のまま）
+- 変更内容:
+  - 参照方式: `Tests.csproj` から各 Sample を `ProjectReference` し、テストは `Tests/Samples/<名前>/`。CI の Test ステップを変えずに走らせるため。Release 構成でもビルド衝突なしを確認済み
+  - `Tests/Infrastructure/SqliteTestContext.cs`（任意の DbContext 向けの SQLite インメモリ）を追加
+  - 不具合修正 1: DatabaseSample の Excel 取り込みで数値・真偽値をエンティティに代入しておらず、常に 0 / false だった
+  - 不具合修正 2: DatabaseSample の一括更新で、送信された子 Id がその親の子か確認していなかった（別の親の子を書き換えられる・存在しない Id で NullReferenceException）。この親の有効な子だけを更新するよう変更。
+  - 不具合修正 3（Evaluator レビューで検出）: 一括更新で親 Id の存在・論理削除を確認していなかった（存在しない親で NullReferenceException、削除済みの親を書き換えて子を追加できる）。`BulkUpdate` を `bool` に変え、Controller は false のとき 404 を返す。`docs/recipes/bulk-edit.md` のコード例も同じ穴があったので合わせて修正
+  - Sample 削除手順（`customization.md`・`testing.md`）に「Tests の参照と `Tests/Samples/<名前>/` も消す」を追記。承認申請・スケジュール削除手順にも Tests 側の削除を追記
+- セルフ verify: `dotnet build DevNext.slnx -c Release` 0 エラー（警告は既存の ASPDEPR003）/ `dotnet test` 合格 311・スキップ 1・失敗 0。テストメソッド 198 → 271（Samples 73）。CI（ubuntu）で CSV 出力テストが改行コード（LF）の違いで落ちたため、テストを CRLF・LF の両対応に修正済み
+- 実動確認: DatabaseSample を起動し agent-browser で、一括登録 → 一括編集で子の更新と hidden の子 Id を別の親の子に改ざんして送信 → 自分の子は更新・消した子は論理削除・別の親の子は不変を DB で確認。xlsx 取り込みで数値 77・真偽値 true・Enum が入ることを確認。親 Id を存在しない値・削除済みの親に改ざんした送信が 404 になり DB が変わらないことも確認（DatabaseSampleDB に確認用データ「ブラウザ確認_*」が残っている）
+- 未解決:
+  - 既知の不具合（未修正）: ExcelSample の CSV 取り込み `ParseCsvLine` が行末に空フィールドを 1 つ足すため列数を 1 多く数える。再現テスト `ImportCsv_ThreeColumns_ReportsColumnShortage` を Skip 付きで配置
+  - ExcelSample は出力（ID 列あり）と取り込み（商品名から）の列順が違い、出力したファイルをそのまま取り込めない（画面に列順が明記されているため仕様として据え置き）
+- 次アクション:
+  - develop へ取り込み済み。master への PR とマージ
+
+---
+
 ## 2026-12-06 13:50 追記（コアのテスト拡充・状態絞り込みの修正 — Claude Code 作成）
 
 - 対象: `develop`（PR #4 の CommonLibrary 書き直しの上に rebase 済み）

@@ -27,9 +27,13 @@ cd Tests && dotnet test
 
 ```
 Tests/
-  Common/           ← Dev.CommonLibrary.Common のテスト
+  Infrastructure/   ← テスト共通基盤（SqliteTestDb・UserManager モック生成）
+  Common/           ← Dev.CommonLibrary.Common と Site.Common.LocalUtil・属性・EntityBase のテスト
   Extensions/       ← Dev.CommonLibrary.Extensions のテスト
-  Schedule/         ← Site.Service 系のテスト（例: ScheduleRecurrenceHelper）
+  Repository/       ← Dev.CommonLibrary.Repository のテスト（EF Core InMemory）
+  ApprovalRequest/  ← Site.Service.ApprovalWorkflowService・ApprovalRequestRepository のテスト（SQLite）
+  Notification/     ← Site.Service.NotificationService のテスト（SQLite）
+  Schedule/         ← Site.Service 系のテスト（例: ScheduleRecurrenceHelper、ScheduleService）
   UserManagement/   ← Site.Service.UserManagementService のテスト
   Validation/       ← Site.Common 検証メッセージ・バリデーションのテスト
   Samples/          ← 各 Sample 固有ロジックのテスト（必要に応じて作成）

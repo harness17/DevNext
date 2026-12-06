@@ -23,6 +23,19 @@ namespace Tests.Common
         }
 
         [Fact]
+        public void SetForCreate_ログイン情報もユーザーIDも無ければ空文字を入れる()
+        {
+            // null のままだと NOT NULL 制約に違反するため空文字で埋める
+            var item = new Item();
+
+            item.SetForCreate();
+
+            Assert.Equal(string.Empty, item.CreateApplicationUserId);
+            Assert.Equal(string.Empty, item.UpdateApplicationUserId);
+            Assert.False(item.DelFlag);
+        }
+
+        [Fact]
         public void SetForUpdate_更新日時だけ進めて作成日時は変えない()
         {
             var created = new DateTime(2020, 1, 1);

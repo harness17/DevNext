@@ -266,10 +266,28 @@ namespace Site.Service
                     indexModel.RecordNum)
             };
 
-            if (!string.IsNullOrEmpty(vm.Status) && int.TryParse(vm.Status, out int statusVal))
-                cond.Status = (ApprovalStatus)statusVal;
+            cond.Status = ParseStatus(vm.Status);
 
             return cond;
+        }
+
+        /// <summary>
+        /// 検索条件の状態文字列を ApprovalStatus に変換する。名前（大文字小文字無視）と数値を受け付け、
+        /// それ以外（未定義値・空文字・カンマ区切りなど）は null（絞り込みなし）とする。
+        /// </summary>
+        private static ApprovalStatus? ParseStatus(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return null;
+
+            // ポイント: 画面のドロップダウンは Enum 名（"Pending"）を送るため、int.TryParse だけでは解釈できない。
+            // 一方で Enum.TryParse は使わない。[Flags] でなくてもカンマ区切りの名前を OR 結合するため、
+            // "Draft,Pending"（1|2）が 3（Approved）に化けて意図しない状態で絞り込まれてしまう
+            if (int.TryParse(value, out var number))
+                return Enum.IsDefined(typeof(ApprovalStatus), number) ? (ApprovalStatus)number : null;
+
+            var name = Enum.GetNames<ApprovalStatus>()
+                .FirstOrDefault(n => string.Equals(n, value, StringComparison.OrdinalIgnoreCase));
+            return name is null ? null : Enum.Parse<ApprovalStatus>(name);
         }
     }
 }

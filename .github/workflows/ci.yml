@@ -33,6 +33,6 @@ jobs:
       - name: Build
         run: dotnet build DevNext.slnx --no-restore --configuration Release
 
-      # テストは DB・SMTP をモックしているため、SQL Server なしで実行できる
+      # テストは SMTP 等をモックし、DB は SQLite インメモリを使うため、SQL Server なしで実行できる
       - name: Test
         run: dotnet test Tests/Tests.csproj --no-build --configuration Release --logger "console;verbosity=normal"

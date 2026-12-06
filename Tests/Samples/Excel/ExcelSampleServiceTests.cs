@@ -170,17 +170,35 @@ namespace Tests.Samples.Excel
             Assert.Equal("5行目: 在庫数に無効な値が入力されています（「abc」）。", errors[1]);
         }
 
-        [Fact(Skip = "既知の不具合: ParseCsvLine が行末にカンマがなくても空フィールドを 1 つ足すため、列数を 1 多く数える（3 列の行が列数チェックを通り、在庫数エラーになる）。修正時に Skip を外す")]
-        public void ImportCsv_ThreeColumns_ReportsColumnShortage()
+        // 回帰防止: 分割処理が行末に空フィールドを無条件に足していたため、3 列の行が 4 列と数えられ
+        //           列数チェックをすり抜けて「在庫数が無効」という別のエラーになっていた
+        [Theory]
+        [InlineData("列不足,PC,100", 3)]
+        [InlineData("列不足,PC", 2)]
+        [InlineData("列不足", 1)]
+        [InlineData("\"列不足\",\"PC\",\"100\"", 3)] // 最後のフィールドが引用符付きでも同じ
+        public void ImportCsv_FewerColumns_ReportsActualColumnCount(string line, int actualColumns)
         {
-            using var file = CreateCsv(
-                "商品名,カテゴリ,単価（円）,在庫数",
-                "列不足,PC,100");
+            using var file = CreateCsv("商品名,カテゴリ,単価（円）,在庫数", line);
 
             var (count, errors) = _service.ImportCsv(file, "user");
 
             Assert.Equal(0, count);
-            Assert.Equal(new[] { "2行目: 列数が不足しています（必要: 4列, 実際: 3列）。" }, errors);
+            Assert.Equal(new[] { $"2行目: 列数が不足しています（必要: 4列, 実際: {actualColumns}列）。" }, errors);
+        }
+
+        [Fact]
+        public void ImportCsv_TrailingComma_TreatsLastFieldAsEmpty()
+        {
+            // 行末のカンマは「最後の列が空」を意味する。4 列目（在庫数）が空なので在庫数のエラーになる
+            using var file = CreateCsv(
+                "商品名,カテゴリ,単価（円）,在庫数",
+                "末尾カンマ,PC,100,");
+
+            var (count, errors) = _service.ImportCsv(file, "user");
+
+            Assert.Equal(0, count);
+            Assert.Equal(new[] { "2行目: 在庫数に無効な値が入力されています（「」）。" }, errors);
         }
 
         [Fact]

@@ -297,7 +297,8 @@ namespace DatabaseSample.Controllers
         {
             if (ModelState.IsValid)
             {
-                _workerService.BulkUpdate(model);
+                // 親が存在しない・削除済みのときは GET の BulkEdit と同じく 404 にする（改ざんした親 Id への対策）
+                if (!_workerService.BulkUpdate(model)) return NotFound();
                 TempData[SessionKey.Message] = LocalUtil.GetUpdateAlertMessage("エンティティ（一括）");
                 return RedirectToAction("Details", new { id = model.Id });
             }

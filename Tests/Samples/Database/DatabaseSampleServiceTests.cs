@@ -113,13 +113,14 @@ namespace Tests.Samples.Database
             var parentId = SeedParent("旧親", ("更新する子", 1), ("消える子", 2));
             var keepId = ChildId("更新する子");
 
-            _service.BulkUpdate(new DatabaseSampleBulkEditViewModel
+            var result = _service.BulkUpdate(new DatabaseSampleBulkEditViewModel
             {
                 Id = parentId,
                 StringData = "新親",
                 Children = { Child(keepId, "更新後の子", 10), Child(null, "追加した子", 20) },
             });
 
+            Assert.True(result);
             using var verify = _db.CreateContext();
             Assert.Equal("新親", verify.SampleEntity.Single().StringData);
             var active = verify.SampleEntityChild.Where(c => !c.DelFlag).OrderBy(c => c.Id).ToList();
@@ -169,6 +170,51 @@ namespace Tests.Samples.Database
             using var verify = _db.CreateContext();
             var active = verify.SampleEntityChild.Where(c => !c.DelFlag).ToList();
             Assert.Equal("子（更新）", Assert.Single(active).StringData);
+        }
+
+        [Fact]
+        public void BulkUpdate_NonExistentParent_ReturnsFalseWithoutException()
+        {
+            // 回帰防止: 存在しない親 Id を送られても NullReferenceException で落ちず、子も登録しない
+            var result = _service.BulkUpdate(new DatabaseSampleBulkEditViewModel
+            {
+                Id = 99999,
+                StringData = "存在しない親",
+                Children = { Child(null, "孤立する子", 1) },
+            });
+
+            Assert.False(result);
+            using var verify = _db.CreateContext();
+            Assert.Empty(verify.SampleEntity);
+            Assert.Empty(verify.SampleEntityChild);
+        }
+
+        [Fact]
+        public void BulkUpdate_DeletedParent_ReturnsFalseAndKeepsItDeleted()
+        {
+            // 回帰防止: SelectById は論理削除済みも返すため、確認しないと削除済みの親を書き換えて子を追加できてしまう
+            var parentId = SeedParent("削除済みの親", ("子", 1));
+            _service.DelSampleEntity((int)parentId);
+
+            var result = _service.BulkUpdate(new DatabaseSampleBulkEditViewModel
+            {
+                Id = parentId,
+                StringData = "改ざん",
+                Children = { Child(null, "追加しようとした子", 1) },
+            });
+
+            Assert.False(result);
+            using var verify = _db.CreateContext();
+            var parent = verify.SampleEntity.Single();
+            Assert.True(parent.DelFlag);
+            Assert.Equal("削除済みの親", parent.StringData);
+            Assert.DoesNotContain(verify.SampleEntityChild, c => c.StringData == "追加しようとした子");
+        }
+
+        [Fact]
+        public void BulkUpdate_NullParentId_ReturnsFalse()
+        {
+            Assert.False(_service.BulkUpdate(new DatabaseSampleBulkEditViewModel { Id = null, StringData = "x" }));
         }
 
         // ─── Excel 入出力 ──────────────────────────────────────────────────────

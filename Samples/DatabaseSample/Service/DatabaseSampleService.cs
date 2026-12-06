@@ -229,9 +229,14 @@ namespace DatabaseSample.Service
         /// 親エンティティと子エンティティをまとめて更新する。
         /// フォームに残っている子は UPDATE または INSERT、フォームから消えた子は論理削除する。
         /// </summary>
-        public void BulkUpdate(DatabaseSampleBulkEditViewModel model)
+        /// <returns>更新した場合 true。親が存在しない・論理削除済みの場合は何もせず false</returns>
+        public bool BulkUpdate(DatabaseSampleBulkEditViewModel model)
         {
-            var parent = _sampleRepository.SelectById(model.Id!)!;
+            // ポイント: 親 Id も hidden 値で改ざんされうる。SelectById は論理削除済みも返し、存在しなければ null なので、
+            //           確認せずに使うと削除済みの親を復活させたり null 参照で落ちたりする
+            if (model.Id == null) return false;
+            var parent = _sampleRepository.SelectById(model.Id.Value);
+            if (parent == null || parent.DelFlag) return false;
 
             var parentMapper = new MapperConfiguration(
                 cfg => cfg.CreateMap<DatabaseSampleBulkEditViewModel, SampleEntity>(),
@@ -277,6 +282,8 @@ namespace DatabaseSample.Service
                     _childRepository.Insert(entity);
                 }
             }
+
+            return true;
         }
 
         // ─────────────────────────────────────────────

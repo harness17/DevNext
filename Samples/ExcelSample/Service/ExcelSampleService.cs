@@ -352,7 +352,9 @@ namespace ExcelSample.Service
 
         /// <summary>
         /// CSV 1行を RFC 4180 に従ってフィールドリストに分割する
-        /// ポイント: ダブルクォートで囲まれたフィールド内のカンマ・改行・"" エスケープを正しく処理する
+        /// ポイント: ダブルクォートで囲まれたフィールド内のカンマと "" エスケープを処理する。
+        ///           呼び出し側（ImportCsv）が ReadLine で 1 行ずつ渡すため、引用符内に改行を含むフィールドは
+        ///           途中で行が切れてしまい扱えない（RFC 4180 のうち、フィールド内改行は非対応）
         /// </summary>
         private static List<string> ParseCsvLine(string line)
         {

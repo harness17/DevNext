@@ -25,7 +25,7 @@ status: active
 - セルフ verify: `dotnet build DevNext.slnx -c Release` 0 エラー（警告は既存の ASPDEPR003）/ `dotnet test` 合格 311・スキップ 1・失敗 0。テストメソッド 198 → 271（Samples 73）。CI（ubuntu）で CSV 出力テストが改行コード（LF）の違いで落ちたため、テストを CRLF・LF の両対応に修正済み
 - 実動確認: DatabaseSample を起動し agent-browser で、一括登録 → 一括編集で子の更新と hidden の子 Id を別の親の子に改ざんして送信 → 自分の子は更新・消した子は論理削除・別の親の子は不変を DB で確認。xlsx 取り込みで数値 77・真偽値 true・Enum が入ることを確認。親 Id を存在しない値・削除済みの親に改ざんした送信が 404 になり DB が変わらないことも確認（DatabaseSampleDB に確認用データ「ブラウザ確認_*」が残っている）
 - 未解決:
-  - 既知の不具合（未修正）: ExcelSample の CSV 取り込み `ParseCsvLine` が行末に空フィールドを 1 つ足すため列数を 1 多く数える。再現テスト `ImportCsv_ThreeColumns_ReportsColumnShortage` を Skip 付きで配置
+  - （修正済み・`feature/excel-csv-fix`）ExcelSample の CSV 取り込み `ParseCsvLine` が行末に空フィールドを 1 つ足して列数を 1 多く数えていた。行がカンマで終わるときだけ空フィールドを足すよう修正し、Skip していた再現テストを有効化・拡充（テスト 316 件すべて合格、スキップ 0）。ExcelSample の画面からの CSV 取り込みでも「実際: 3列」と表示されることを確認
   - ExcelSample は出力（ID 列あり）と取り込み（商品名から）の列順が違い、出力したファイルをそのまま取り込めない（画面に列順が明記されているため仕様として据え置き）
 - 次アクション:
   - develop へ取り込み済み。master への PR とマージ

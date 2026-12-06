@@ -358,15 +358,20 @@ namespace ExcelSample.Service
         {
             var fields = new List<string>();
             int i = 0;
+            // 直前で区切りのカンマを読み飛ばしたか（行末のカンマの後ろにだけ空フィールドがある）
+            bool afterSeparator = false;
 
             while (i <= line.Length)
             {
                 if (i == line.Length)
                 {
-                    // 末尾のカンマ後の空フィールド
-                    fields.Add("");
+                    // ポイント: 空フィールドを足すのは行がカンマで終わるときだけ。無条件に足すと最後のフィールドの後ろに
+                    //           空フィールドが 1 つ増え、3 列の行が 4 列と数えられて列数チェックをすり抜けてしまう
+                    if (afterSeparator) fields.Add("");
                     break;
                 }
+
+                afterSeparator = false;
 
                 if (line[i] == '"')
                 {
@@ -400,7 +405,11 @@ namespace ExcelSample.Service
 
                     fields.Add(sb.ToString());
                     // 次のカンマをスキップ
-                    if (i < line.Length && line[i] == ',') i++;
+                    if (i < line.Length && line[i] == ',')
+                    {
+                        i++;
+                        afterSeparator = true;
+                    }
                 }
                 else
                 {
@@ -408,7 +417,11 @@ namespace ExcelSample.Service
                     int start = i;
                     while (i < line.Length && line[i] != ',') i++;
                     fields.Add(line.Substring(start, i - start));
-                    if (i < line.Length) i++; // カンマをスキップ
+                    if (i < line.Length)
+                    {
+                        i++; // カンマをスキップ
+                        afterSeparator = true;
+                    }
                 }
             }
 

@@ -240,22 +240,25 @@ namespace DatabaseSample.Service
             parent = parentMapper.Map(model, parent);
             _sampleRepository.Update(parent);
 
-            var existingChildren = _childRepository.GetChildrenByParentId(model.Id!.Value);
+            // ポイント: 更新対象は「この親の有効な子」に限定する。送信された Id を SelectById で直接引くと、
+            //           改ざんした Id で別の親の子を書き換えられ、存在しない Id では null 参照で落ちるため
+            var existingChildren = _childRepository.GetChildrenByParentId(model.Id!.Value)
+                .ToDictionary(c => c.Id);
             var submittedIds = model.Children
                 .Where(c => c.Id != null)
                 .Select(c => c.Id!.Value)
                 .ToHashSet();
 
             // フォームから消えた既存子を論理削除
-            foreach (var existing in existingChildren.Where(e => !submittedIds.Contains(e.Id)))
+            foreach (var existing in existingChildren.Values.Where(e => !submittedIds.Contains(e.Id)))
                 _childRepository.LogicalDelete(existing);
 
             foreach (var child in model.Children)
             {
                 if (child.Id != null)
                 {
-                    // Id あり → 既存レコードを更新
-                    var entity = _childRepository.SelectById(child.Id.Value)!;
+                    // Id あり → この親の既存の子だけを更新し、それ以外の Id（他の親の子・存在しない Id）は無視する
+                    if (!existingChildren.TryGetValue(child.Id.Value, out var entity)) continue;
                     entity.StringData = child.StringData;
                     entity.IntData    = child.IntData;
                     entity.BoolData   = child.BoolData;
@@ -305,11 +308,15 @@ namespace DatabaseSample.Service
                     var tempEntity = new SampleEntity();
                     tempEntity.StringData = worksheet.Cell(row, col).GetValue<string>()?.Trim() ?? "";
                     col++;
-                    if (!worksheet.Cell(row, col).IsEmpty())
-                        int.TryParse(worksheet.Cell(row, col).GetValue<string>(), out int intData);
+                    // ポイント: 読み取った値は必ずエンティティへ代入する（以前は代入漏れで常に 0 / false になっていた）。
+                    //           空セル・解釈できない値は既定値（0 / false）のまま取り込む
+                    if (!worksheet.Cell(row, col).IsEmpty()
+                        && int.TryParse(worksheet.Cell(row, col).GetValue<string>(), out int intData))
+                        tempEntity.IntData = intData;
                     col++;
-                    if (!worksheet.Cell(row, col).IsEmpty())
-                        bool.TryParse(worksheet.Cell(row, col).GetValue<string>(), out bool boolData);
+                    if (!worksheet.Cell(row, col).IsEmpty()
+                        && bool.TryParse(worksheet.Cell(row, col).GetValue<string>(), out bool boolData))
+                        tempEntity.BoolData = boolData;
                     col++;
                     Enum.TryParse(worksheet.Cell(row, col).GetValue<string>(), out SampleEnum sampleEnum);
                     tempEntity.EnumData = sampleEnum;

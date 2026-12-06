@@ -206,8 +206,9 @@ namespace Tests.Samples.Excel
 
             // ポイント: Excel で開いたときに文字化けしないよう UTF-8 の BOM（EF BB BF）を先頭に付ける
             Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes.Take(3));
+            // 出力は StreamWriter.WriteLine のため改行が OS 依存（Windows は CRLF、CI の Linux は LF）。どちらでも分割できるようにする
             var lines = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3)
-                .Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
             Assert.Equal("ID,商品名,カテゴリ,単価（円）,在庫数,登録日時", lines[0]);
             Assert.StartsWith("1,\"ケーブル, 2m\",\"周辺\"\"機器\"\"\",500,10,", lines[1]);
         }

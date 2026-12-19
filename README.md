@@ -1,6 +1,6 @@
 # DevNext
 
-ASP.NET Core 10 製の Web アプリケーション **コアテンプレート**。
+ASP.NET Core 11 製の Web アプリケーション **コアテンプレート**。
 新案件の出発点として使うことを目的に設計されています。
 
 > セットアップ詳細 → [docs/setup.md](docs/setup.md)
@@ -11,7 +11,7 @@ ASP.NET Core 10 製の Web アプリケーション **コアテンプレート**
 
 ## 概要
 
-- ASP.NET Core 10 MVC アーキテクチャ
+- ASP.NET Core 11 MVC アーキテクチャ
 - SQL Server + Entity Framework Core によるデータアクセス
 - ASP.NET Core Identity による認証・認可
 - 共通ライブラリ（CommonLibrary）による機能の共通化

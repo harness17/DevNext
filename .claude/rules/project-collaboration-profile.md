@@ -5,7 +5,7 @@
 ## プロジェクト
 
 - 名前: DevNext
-- 種別: ASP.NET Core 10 MVC Webアプリ + CommonLibrary + Samples + xUnit tests
+- 種別: ASP.NET Core 11 MVC Webアプリ + CommonLibrary + Samples + xUnit tests
 - 主な検証対象: `DevNext.slnx`、`DevNext/`、`CommonLibrary/`、`Samples/`、`Tests/`
 - 注意領域: 認可、Identity、所有者チェック、監査カラム、SQL Server migrations、appsettings.Development.json、Sample 間依存
 

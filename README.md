@@ -47,9 +47,9 @@ docs/
 
 | カテゴリ | ライブラリ | バージョン |
 |---|---|---|
-| フレームワーク | .NET / ASP.NET Core | 10.0 |
-| ORM | Entity Framework Core / SQL Server | 10.0.0 |
-| 認証 | ASP.NET Core Identity | 10.0.0 |
+| フレームワーク | .NET / ASP.NET Core | 11.0 |
+| ORM | Entity Framework Core / SQL Server | 11.0.0 |
+| 認証 | ASP.NET Core Identity | 11.0.0 |
 | オブジェクトマッピング | AutoMapper | 16.1.1 |
 | Excel処理（DatabaseSample） | ClosedXML | 0.104.x |
 | CSV処理（DatabaseSample） | CsvHelper | 33.x |
